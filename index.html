@@ -33,17 +33,27 @@ footer{bottom:calc(30vh + 24px);max-width:90%}}
 #pads{display:none;position:fixed;left:8px;right:8px;bottom:84px;gap:6px;justify-content:center}
 #pads button{background:var(--panel);text-shadow:none;padding:14px 12px;touch-action:none;user-select:none}
 @media(pointer:coarse){#pads{display:flex}}
+#stats{position:fixed;right:12px;top:12px;width:200px;background:var(--panel);padding:10px}
+#stats div{display:flex;flex-wrap:wrap;justify-content:space-between;margin:3px 0}
+#stats u{flex-basis:100%;height:7px;background:#8884;text-decoration:none}#stats i{display:block;height:100%;background:var(--hot)}
+#cam,#fix{position:fixed;right:12px;background:var(--panel);text-shadow:none}#cam{top:52px}#fix{top:92px}
+#wreck{position:fixed;top:18%;width:100%;text-align:center;font-style:italic;font-size:34px;pointer-events:none}
+#hurt{position:fixed;left:16px;bottom:46px;width:38vw;max-width:260px;height:8px;background:#0008}#dmg{height:100%;width:0;background:#ff2a2a}
+.drive #stats{display:none}
+@media(max-width:640px){#stats{top:62px;width:140px;font-size:14px}}
 </style>
 </head>
 <body>
 <nav id="list"></nav>
 <h1 id="title"></h1>
 <footer id="bar"></footer>
-<div id="hud"><div id="tip">WASD or arrows to drive, Space to drift, Shift to boost, R to reset</div><button id="exit">Back to garage</button><div id="boost"><div id="fill"></div></div><div id="speed"></div>
+<div id="stats"></div>
+<div id="hud"><div id="tip">WASD or arrows to drive, Space to drift, Shift to boost, R to reset, C for camera, B to look back, F to repair</div><button id="cam" onclick="nextCam();this.blur()">Camera: Chase</button><button id="fix" onclick="repair();this.blur()">Repair</button><div id="wreck"></div><div id="hurt"><div id="dmg"></div></div><button id="exit">Back to garage</button><div id="boost"><div id="fill"></div></div><div id="speed"></div>
 <div id="pads"><button data-k="KeyA">Left</button><button data-k="KeyD">Right</button><button data-k="Space">Drift</button><button data-k="ShiftLeft">Boost</button><button data-k="KeyS">Brake</button><button data-k="KeyW">Go</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="vehicles.js"></script>
 <script src="physics.js"></script>
+<script src="crash.js"></script>
 <script src="main.js"></script>
 </body>
 </html>
