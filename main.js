@@ -27,13 +27,13 @@ function show(i){
  cur=(i+ALL.length)%ALL.length;lineup=false;clear();
  const m=ALL[cur].make();stage.add(m);plinth.visible=true;
  dist=6+m.userData.len*1.25;pitch=.2;
- $('title').textContent=ALL[cur].n;
+ $('title').textContent=ALL[cur].n;showStats();
  items.forEach((b,k)=>b.setAttribute('aria-current',k===cur));
 }
 function showAll(){
  lineup=true;clear();plinth.visible=false;
  ALL.forEach((v,i)=>{const m=v.make();m.position.set((i%8-3.5)*7,-.1,(Math.floor(i/8)-2)*5.5);stage.add(m)});
- dist=60;pitch=.6;yaw=1.2;$('title').textContent=ALL.length+' vehicles';
+ dist=60;pitch=.6;yaw=1.2;$('title').textContent=ALL.length+' vehicles';showStats();
  items.forEach(b=>b.setAttribute('aria-current',false));
 }
 button($('bar'),'Previous',()=>show(cur-1));
