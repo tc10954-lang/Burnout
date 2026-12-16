@@ -31,6 +31,7 @@ function buildPad(){
 function reset(){
  S={x:0,z:0,y:0,vx:0,vz:0,vy:0,h:0,camH:0,steer:0,boost:.5,pitch:0,shake:0};
  for(const p of props){p.m.position.set(...p.home);p.m.rotation.set(0,0,0);p.hit=false}
+ resetCrash();
 }
 function startDrive(){
  if(lineup||ALL[cur].cls==='Motorcycles'){$('title').textContent='Pick a car first';return}
@@ -40,43 +41,46 @@ function startDrive(){
  document.body.classList.add('drive');document.activeElement.blur();reset();
 }
 function stopDrive(){
- driving=false;scene.remove(ride);pad.visible=false;floor.visible=true;document.body.classList.remove('drive');
+ driving=false;clearFx();if(ride.userData.hp<100)saved[cur]=ride;scene.remove(ride);pad.visible=false;floor.visible=true;document.body.classList.remove('drive');
  cam.fov=35;cam.updateProjectionMatrix();dome.position.set(0,0,0);sun.position.set(12,14,10);sun.target.position.set(0,0,0);
  const c=ride.userData.paint.color;show(cur);stage.children[0].userData.paint.color.copy(c);
 }
 
 function step(dt){
+ if(S.wreck)return wreckStep(dt);
  const k=(...n)=>n.some(c=>keys[c]), {len:L,wid:W,r,paint}=ride.userData;
  const gas=k('KeyW','ArrowUp'), brake=k('KeyS','ArrowDown'), drift=k('Space'), boosting=k('ShiftLeft','ShiftRight')&&S.boost>0;
  S.steer+=(k('KeyA','ArrowLeft')-k('KeyD','ArrowRight')-S.steer)*Math.min(1,dt*10);
- const fx=Math.cos(S.h), fz=-Math.sin(S.h), rx=-fz, rz=fx, max=TOP[ALL[cur].cls]||48;
+ const fx=Math.cos(S.h), fz=-Math.sin(S.h), rx=-fz, rz=fx, [spd,acc,hnd]=statsOf(cur), gone=4-ride.userData.wheels.length, max=(30+spd*3.6)*(1-gone*.2);
  let vf=S.vx*fx+S.vz*fz, vl=S.vx*rx+S.vz*rz;
  const air=S.y>ground(S.x,S.z)+.15;
  if(!air){
-  if(gas&&vf<max)vf+=max*.4*dt;
+  if(gas&&vf<max)vf+=max*(.15+acc*.035)*dt;
   if(boosting)vf+=24*dt;
   if(brake)vf=Math.max(-12,vf-(vf>.5?34:10)*dt);
   const cap=boosting?max*1.35:max;if(vf>cap)vf-=(vf-cap)*1.5*dt;
   if(!gas&&!brake&&!boosting)vf*=Math.exp(-.35*dt);
   const sp=Math.abs(vf);
-  S.h+=S.steer*Math.sign(vf)*Math.min(1,sp/9)*(drift?2.9:2.1)/(1+sp/80)*dt;
-  const lost=vl*(1-Math.exp(-(drift?1.7:9)*dt));vl-=lost;vf+=Math.sign(vf)*Math.abs(lost)*(drift?.5:.25);
+  S.h+=S.steer*Math.sign(vf)*Math.min(1,sp/9)*(drift?2.9:2.1)*(.7+hnd*.055)/(1+sp/80)*dt;
+  const lost=vl*(1-Math.exp(-(drift?1.7:5+hnd*.6)*dt));vl-=lost;vf+=Math.sign(vf)*Math.abs(lost)*(drift?.5:.25);
  }else S.h+=S.steer*.8*dt;
  S.vx=fx*vf+rx*vl;S.vz=fz*vf+rz*vl;
  if(boosting)S.boost-=.28*dt;
  if(air)S.boost+=.35*dt;else if(drift&&Math.abs(vl)>4)S.boost+=.3*dt;
 
  const nx=S.x+S.vx*dt, nz=S.z+S.vz*dt;
- if(ground(nx,nz)>S.y+.9){S.vx*=-.35;S.vz*=-.35;S.shake=.4}else{S.x=nx;S.z=nz}
+ const way=Math.sign(vf)||1, ax=nx+fx*way*L*.45, az=nz+fz*way*L*.45;
+ if(ground(nx,nz)>S.y+.9||solid(ax,az)){const v=Math.hypot(S.vx,S.vz);impact(v,fx*way,fz*way);if(!S.wreck){S.vx*=-.35;S.vz*=-.35}else{S.vx*=-.25;S.vz*=-.25}S.shake=.4}else{S.x=nx;S.z=nz}
  if(Math.abs(S.x)>190){S.x=Math.sign(S.x)*190;S.vx*=-.4}
  if(Math.abs(S.z)>190){S.z=Math.sign(S.z)*190;S.vz*=-.4}
  const gr=ground(S.x,S.z);S.vy-=22*dt;
- if(S.y+S.vy*dt<=gr){if(S.vy<-8)S.shake=.35;S.vy=Math.max(0,(gr-S.y)/dt);S.y=gr}else S.y+=S.vy*dt;
+ if(S.y+S.vy*dt<=gr){if(S.vy<-8)S.shake=.35;if(S.vy<-15)impact(-S.vy*.8,fx,fz);S.vy=Math.max(0,(gr-S.y)/dt);S.y=gr}else S.y+=S.vy*dt;
 
  const gf=ground(S.x+fx*L*.35,S.z+fz*L*.35), gb=ground(S.x-fx*L*.35,S.z-fz*L*.35);
  const tilt=air?Math.atan2(S.vy,Math.abs(vf)+8)*.6:Math.abs(gf-gb)<1.5?Math.atan2(gf-gb,L*.7):S.pitch;
  S.pitch+=(tilt-S.pitch)*Math.min(1,dt*10);
- ride.position.set(S.x,S.y,S.z);ride.rotation.set(Math.max(-.08,Math.min(.08,vl*.012)),S.h,S.pitch,'YZX');
+ if(S.wreck)return;
+ ride.position.set(S.x,S.y,S.z);ride.rotation.set(Math.max(-.08,Math.min(.08,vl*.012)),S.h,S.pitch-gone*.03,'YZX');
  for(const w of ride.userData.wheels){w.rotation.z-=vf*dt/r;if(w.position.x>0)w.rotation.y=S.steer*.45}
 
  for(const p of props){
@@ -93,18 +97,15 @@ function step(dt){
    if(q.y<p.hh){q.y=p.hh;p.v.y*=-.35;p.v.x*=.8;p.v.z*=.8;p.s.multiplyScalar(.75)}
   }
  }
+ effects(dt);
  S.boost=Math.max(0,Math.min(1,S.boost));
 
- S.camH+=Math.atan2(Math.sin(S.h-S.camH),Math.cos(S.h-S.camH))*Math.min(1,dt*4.5);
- const d=6+L*.5+Math.abs(vf)*.03;S.shake=Math.max(0,S.shake-dt);
- cam.position.set(S.x-Math.cos(S.camH)*d,S.y*.8+2.7+(Math.random()-.5)*S.shake,S.z+Math.sin(S.camH)*d+(Math.random()-.5)*S.shake);
- cam.lookAt(S.x,S.y+1.1,S.z);cam.fov=42+Math.abs(vf)*.25+(boosting?8:0);cam.updateProjectionMatrix();
- dome.position.copy(cam.position);sun.position.set(S.x+12,S.y+14,S.z+10);sun.target.position.set(S.x,S.y,S.z);
+ view(dt,vf,boosting);
  $('speed').textContent=Math.round(Math.abs(vf)*2.237)+' mph';$('fill').style.width=S.boost*100+'%';
  R.render(scene,cam);
 }
 
-addEventListener('keydown',e=>{if(!driving)return;if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();keys[e.code]=true;if(e.code==='KeyR')reset();if(e.code==='Escape')stopDrive()});
+addEventListener('keydown',e=>{if(!driving)return;if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();keys[e.code]=true;if(e.code==='KeyR')reset();if(e.code==='KeyC')nextCam();if(e.code==='KeyF')repair();if(e.code==='Escape')stopDrive()});
 addEventListener('keyup',e=>delete keys[e.code]);
 addEventListener('blur',()=>{for(const c in keys)delete keys[c]});
 for(const b of document.querySelectorAll('#pads button')){b.onpointerdown=()=>keys[b.dataset.k]=true;b.onpointerup=b.onpointercancel=b.onpointerleave=()=>delete keys[b.dataset.k]}
