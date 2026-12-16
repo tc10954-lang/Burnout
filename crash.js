@@ -17,8 +17,15 @@ const rnd=n=>(Math.random()-.5)*n;
 function fling(o,v,floor,life=99,grav=22,grow=0,spin=rnd(14)){bits.push({o,v,floor,life,grav,grow,spin})}
 function burst(p,n,m,s,speed,life,grav,grow){for(let i=0;i<n&&bits.length<400;i++){const o=new T.Mesh(bitGeo,m);o.position.copy(p);o.scale.setScalar(s*(.5+Math.random()));scene.add(o);fling(o,V(rnd(speed),Math.random()*speed*.5,rnd(speed)),0,life*(.5+Math.random()),grav,grow)}}
 
+function unclip(m,dt){
+ if(!m.userData.box){const p=m.position.clone(),r=m.rotation.clone();m.position.set(0,0,0);m.rotation.set(0,0,0);m.updateMatrixWorld(true);m.userData.box=new T.Box3().setFromObject(m);m.position.copy(p);m.rotation.copy(r)}
+ const{min:a,max:b}=m.userData.box;m.updateMatrixWorld(true);let deep=0;
+ for(const x of[a.x,a.x/2,0,b.x/2,b.x])for(const y of[a.y,b.y])for(const z of[a.z,0,b.z]){const q=V(x,y,z).applyMatrix4(m.matrixWorld);deep=Math.max(deep,ground(q.x,q.z)-q.y)}
+ const wall=deep>1.2;m.position.y+=wall?deep*Math.min(1,dt*8):deep;return{deep,wall}
+}
 // axis 'x' = front/rear, 'z' = sides
 function crumple(m,axis,dir,amount){
+ delete m.userData.box;
  const half=(axis==='x'?m.userData.len:m.userData.wid)/2, reach=axis==='x'?1.4:.7;
  for(const o of m.children){if(!o.isMesh)continue;const p=o.geometry.attributes.position;
   for(let i=0;i<p.count;i++){const q=V(p.getX(i),p.getY(i),p.getZ(i)), w=q.clone().add(o.position), over=w[axis]*dir-(half-reach);if(over<=0)continue;
@@ -70,9 +77,9 @@ function wreckStep(dt){
  const W=S.wreck;W.t+=dt;if(!W.dead&&W.t>2.2)return driveaway();const t=W.t<2?dt*.25:dt;
  S.vy-=22*t;ride.position.x+=S.vx*t;ride.position.y+=S.vy*t;ride.position.z+=S.vz*t;
  const a=ride.rotation;a.x+=W.spin.x*t;a.y+=W.spin.y*t;a.z+=W.spin.z*t;
- ride.updateMatrixWorld(true);const low=new T.Box3().setFromObject(ride).min.y, gr=ground(ride.position.x,ride.position.z);
- if(low<gr){
-  ride.position.y+=gr-low;
+ const hit=unclip(ride,t);
+ if(hit.deep>0){
+  if(hit.wall){ride.position.x-=S.vx*t;ride.position.z-=S.vz*t;S.vx*=-.4;S.vz*=-.4}
   if(S.vy<-4){burst(ride.position,14,sparkM,.08,14,.5,22);S.shake=.4;W.spin.multiplyScalar(.75)}
   S.vy*=-.35;const grip=Math.pow(.2,t);S.vx*=grip;S.vz*=grip;W.spin.multiplyScalar(grip);
   if(Math.abs(S.vy)<3)for(const k of['x','z'])a[k]+=(Math.round(a[k]/Math.PI)*Math.PI-a[k])*Math.min(1,t*3);
@@ -102,7 +109,12 @@ function effects(dt){
    }
   }else{
    t.v.y-=22*dt;p.addScaledVector(t.v,dt);t.m.rotation.x+=t.s.x*dt;t.m.rotation.y+=t.s.y*dt;t.m.rotation.z+=t.s.z*dt;
-   if(p.y<0){p.y=0;t.v.y*=-.3;t.v.x*=.9;t.v.z*=.9;t.s.multiplyScalar(.8)}
+   const hit=unclip(t.m,dt);
+   if(hit.deep>0){
+    if(hit.wall){p.x-=t.v.x*dt;p.z-=t.v.z*dt;t.v.x*=-.4;t.v.z*=-.4}
+    t.v.y*=-.3;const grip=Math.pow(.2,dt);t.v.x*=grip;t.v.z*=grip;t.s.multiplyScalar(grip);
+    if(Math.abs(t.v.y)<3)for(const k of['x','z'])t.m.rotation[k]+=(Math.round(t.m.rotation[k]/Math.PI)*Math.PI-t.m.rotation[k])*Math.min(1,dt*3);
+   }
    if(Math.random()<dt*8)burst(p,1,smokeM,.7,1.5,2,-3,.8);
    // pile-ups
    if(t.v.length()>9)for(const o of traffic)if(!o.hit&&o.m.position.distanceTo(p)<3.5)launch(o,t.v.x,t.v.z);
@@ -110,7 +122,8 @@ function effects(dt){
  }
  for(let i=bits.length-1;i>=0;i--){const b=bits[i],p=b.o.position;b.life-=dt;b.v.y-=b.grav*dt;p.addScaledVector(b.v,dt);b.o.rotation.x+=b.spin*dt;
   if(b.grow)b.o.scale.multiplyScalar(1+b.grow*dt);
-  if(b.floor&&p.y<b.floor){p.y=b.floor;b.v.y*=-.45;b.v.x*=.8;b.v.z*=.8;b.spin*=.7}
+  const rest=b.floor&&ground(p.x,p.z)+b.floor;
+  if(rest&&p.y<rest){p.y=rest;b.v.y*=-.45;b.v.x*=.8;b.v.z*=.8;b.spin*=.7}
   if(b.life<=0){scene.remove(b.o);bits.splice(i,1)}}
  // engine fire and smoke
  fire.intensity=0;
