@@ -86,3 +86,4 @@ step=dt=>{
 };
 addEventListener('keydown',e=>{if(e.code==='KeyM')toggleMute()});
 $('hud').insertAdjacentHTML('beforeend','<button id="mute" style="position:fixed;right:12px;top:132px;pointer-events:auto;background:var(--panel);text-shadow:none" onclick="toggleMute();this.blur()">Sound: on</button>');
+
