@@ -1,1 +1,49 @@
-
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Garage</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;1,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--panel:#fff3e8e6;--ink:#2a1b33;--hot:#c9430f}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--panel:#1d1228e0;--ink:#fdeee0;--hot:#ff8a3d}}
+body{margin:0;overflow:hidden;font:500 18px 'Barlow Condensed','Arial Narrow',sans-serif;color:var(--ink)}
+canvas{display:block;touch-action:none}
+nav{position:fixed;left:0;top:0;bottom:0;width:180px;overflow:auto;background:var(--panel);padding:8px}
+h2{font-size:15px;color:var(--hot);margin:12px 6px 2px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:3px 6px;text-align:left}
+nav button{display:block;width:100%}
+button[aria-current=true]{background:var(--hot);color:var(--panel)}
+h1{position:fixed;left:204px;top:4px;margin:0;font:italic 800 clamp(34px,6vw,76px) 'Barlow Condensed',sans-serif;color:#fff;text-shadow:0 3px 14px #0008;pointer-events:none}
+footer{position:fixed;right:12px;bottom:12px;background:var(--panel);padding:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 220px)}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid #fff}
+@media(max-width:640px){
+nav{top:auto;right:0;width:auto;height:30vh}
+h1{left:12px}
+footer{bottom:calc(30vh + 24px);max-width:90%}}
+.go{background:var(--hot);color:var(--panel)}
+#hud{display:none;color:#fff;text-shadow:0 2px 8px #000a}
+.drive #hud{display:block}.drive nav,.drive h1,.drive footer{display:none}
+#tip{position:fixed;left:16px;top:12px;max-width:65%}
+#exit{position:fixed;right:12px;top:12px;background:var(--panel);text-shadow:none}
+#speed{position:fixed;right:20px;bottom:10px;font-style:italic;font-size:56px}
+#boost{position:fixed;left:16px;bottom:22px;width:38vw;max-width:260px;height:14px;background:#0008}
+#fill{height:100%;background:var(--hot)}
+#pads{display:none;position:fixed;left:8px;right:8px;bottom:84px;gap:6px;justify-content:center}
+#pads button{background:var(--panel);text-shadow:none;padding:14px 12px;touch-action:none;user-select:none}
+@media(pointer:coarse){#pads{display:flex}}
+</style>
+</head>
+<body>
+<nav id="list"></nav>
+<h1 id="title"></h1>
+<footer id="bar"></footer>
+<div id="hud"><div id="tip">WASD or arrows to drive, Space to drift, Shift to boost, R to reset</div><button id="exit">Back to garage</button><div id="boost"><div id="fill"></div></div><div id="speed"></div>
+<div id="pads"><button data-k="KeyA">Left</button><button data-k="KeyD">Right</button><button data-k="Space">Drift</button><button data-k="ShiftLeft">Boost</button><button data-k="KeyS">Brake</button><button data-k="KeyW">Go</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vehicles.js"></script>
+<script src="physics.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
