@@ -41,24 +41,33 @@ function impact(v,dx,dz){
  if(S.wreck||S.cool>0||v<7)return;S.cool=.5;
  const u=ride.userData, fx=Math.cos(S.h), fz=-Math.sin(S.h), front=dx*fx+dz*fz, side=dz*fx-dx*fz;
  const axis=Math.abs(front)>=Math.abs(side)?'x':'z', dir=Math.sign(axis==='x'?front:side)||1, dur=statsOf(cur)[3];
- u.hp=Math.max(0,u.hp-(v-7)*(13-dur)*.4);
- const major=v>18+dur*1.6||u.hp<=0, heavy=major||v>14;
+ u.hp=Math.max(0,u.hp-Math.max(0,v-14)*(13-dur)*.12);
+ const dead=v>=14&&(u.hp<=0||v>42+dur*2), crash=dead||v>22+dur;
  ride.updateMatrixWorld(true);
  const at=ride.localToWorld(axis==='x'?V(dir*u.len*.45,.8,0):V(0,.9,dir*u.wid*.5));
- crumple(ride,axis,dir,major?.55:Math.min(.3,v/70));
- burst(at,major?60:14,sparkM,.09,major?26:12,.8,22);
- if(heavy){detach(ride,axis,dir,major?7:2);breakGlass(ride,at)}
- S.msg=(axis==='x'?(dir>0?'Front':'Rear'):(dir>0?'Right':'Left'))+' hit, '+(major?'WRECKED':heavy?'heavy':'scrape')+', '+Math.round(v*2.237)+' mph';S.msgT=2.5;
- if(!major)return;
- u.hp=0;S.shake=.8;S.vy=5+v*.2;
- S.wreck={t:0,spin:axis==='x'?V(rnd(5),rnd(3),-dir*(3+v*.08)):V(-dir*(4+v*.1),rnd(5),rnd(2))};
+ crumple(ride,axis,dir,dead?.55:crash?.25:Math.min(.1,v/200));
+ burst(at,dead?60:crash?30:8,sparkM,.09,dead?26:14,.8,22);
+ if(crash){detach(ride,axis,dir,dead?7:2);breakGlass(ride,at)}
+ S.msg=(axis==='x'?(dir>0?'Front':'Rear'):(dir>0?'Right':'Left'))+' hit, '+Math.round(v*2.237)+' mph';S.msgT=2;
+ if(!crash)return;
+ S.shake=dead?.8:.4;S.vy=dead?5+v*.2:4;
+ const spin=axis==='x'?V(rnd(5),rnd(3),-dir*(3+v*.08)):V(-dir*(4+v*.1),rnd(5),rnd(2));
+ // a Driveaway is a short hop and wobble; a wreck is the full tumble
+ S.wreck={t:0,dead,from:[S.x,S.z],spin:dead?spin:V(rnd(.8),dir*(2+rnd(1)),rnd(.6))};
+ if(!dead)return;
+ u.hp=0;S.msg='WRECKED, '+Math.round(v*2.237)+' mph';
  burst(at,35,fireM,.7,11,.7,-3,1);burst(at,20,smokeM,1,6,2,-2,.8);
  loseWheels(ride,1+Math.floor(Math.random()*2));
  for(let i=0;i<8;i++){const o=new T.Mesh(bitGeo,u.paint);o.position.copy(at);o.scale.set(.4+Math.random()*.9,.05,.3+Math.random()*.5);scene.add(o);fling(o,V(S.vx*.8+rnd(18),3+Math.random()*10,S.vz*.8+rnd(18)),.06)}
 }
 
+function driveaway(){
+ let speed=12;if(solid(S.x,S.z)||ground(S.x,S.z)>.5){[S.x,S.z]=S.wreck.from;speed=0}
+ S.wreck=null;S.y=ground(S.x,S.z);S.vy=0;S.pitch=0;S.camH=S.h;S.cool=2;
+ S.vx=Math.cos(S.h)*speed;S.vz=-Math.sin(S.h)*speed;S.msg='DRIVEAWAY!';S.msgT=2;
+}
 function wreckStep(dt){
- const W=S.wreck;W.t+=dt;const t=W.t<2?dt*.25:dt;
+ const W=S.wreck;W.t+=dt;if(!W.dead&&W.t>2.2)return driveaway();const t=W.t<2?dt*.25:dt;
  S.vy-=22*t;ride.position.x+=S.vx*t;ride.position.y+=S.vy*t;ride.position.z+=S.vz*t;
  const a=ride.rotation;a.x+=W.spin.x*t;a.y+=W.spin.y*t;a.z+=W.spin.z*t;
  ride.updateMatrixWorld(true);const low=new T.Box3().setFromObject(ride).min.y, gr=ground(ride.position.x,ride.position.z);
@@ -77,7 +86,7 @@ function wreckStep(dt){
 
 function launch(t,vx,vz){
  t.hit=true;t.v.set(vx*.9+rnd(8),5+Math.random()*4,vz*.9+rnd(8));t.s.set(rnd(6),rnd(8),rnd(6));
- crumple(t.m,'x',1,.45);breakGlass(t.m,t.m.position);burst(t.m.position,25,sparkM,.1,18,.8,22);burst(t.m.position,14,fireM,.6,8,.6,-3,1);
+ crumple(t.m,'x',1,.45);breakGlass(t.m,t.m.position);burst(t.m.position,25,sparkM,.1,18,.8,22);
 }
 function effects(dt){
  const u=ride.userData;S.cool-=dt;
@@ -88,7 +97,7 @@ function effects(dt){
    const dx=p.x-S.x, dz=p.z-S.z, d=Math.hypot(dx,dz);
    if(!S.wreck&&S.y<2&&d<2+u.len*.3){
     const rel=Math.hypot(S.vx-t.v.x,S.vz-t.v.z);
-    if(rel>9){impact(rel,dx,dz);launch(t,S.vx,S.vz);S.vx*=.55;S.vz*=.55;S.boost+=.25}
+    if(rel>9){impact(rel*.65,dx,dz);launch(t,S.vx,S.vz);S.vx*=.55;S.vz*=.55;S.boost+=.25}
     else{S.x-=dx/d*.4;S.z-=dz/d*.4;S.vx*=.9;S.vz*=.9}
    }
   }else{
@@ -105,10 +114,10 @@ function effects(dt){
   if(b.life<=0){scene.remove(b.o);bits.splice(i,1)}}
  // engine fire and smoke
  fire.intensity=0;
- if(u.hp<55){ride.updateMatrixWorld(true);const e=ride.localToWorld(V(u.len*.3,.9,0));
+ if(u.hp<30){ride.updateMatrixWorld(true);const e=ride.localToWorld(V(u.len*.3,.9,0));
   if(Math.random()<dt*14)burst(e,1,smokeM,.5,1.5,2,-4,.9);
-  if(u.hp<25){if(Math.random()<dt*40)burst(e,1,fireM,.45,2,.6,-5,.6);fire.position.copy(e);fire.intensity=2+Math.random()*2}}
- S.msgT-=dt;$('wreck').textContent=S.wreck?S.msg+'. R to recover, F to repair':S.msgT>0?S.msg:'';
+  if(u.hp<=0){if(Math.random()<dt*40)burst(e,1,fireM,.45,2,.6,-5,.6);fire.position.copy(e);fire.intensity=2+Math.random()*2}}
+ S.msgT-=dt;$('wreck').textContent=S.wreck&&S.wreck.dead?S.msg+'. R to recover, F to repair':S.msgT>0?S.msg:'';
  $('dmg').style.width=(100-u.hp)+'%';
 }
 
@@ -130,7 +139,7 @@ function resetCrash(){
  clearFx();
  if(!fire){fire=new T.PointLight(0xff6a20,0,30);scene.add(fire);for(const[x,z]of PILLARS)box(pad,mat('#b9b2bd',0,.9),2,4,2,x,2,z)}
  ride.position.set(0,0,0);ride.rotation.set(0,0,0);S.roof=new T.Box3().setFromObject(ride).max.y;
- if(ride.userData.hp===undefined)ride.userData.hp=100;
+ if(ride.userData.hp===undefined)ride.userData.hp=100;else if(ride.userData.hp<=0)ride.userData.hp=35;
  S.cool=0;S.msgT=0;
  [['x',-28,1],['x',-34,-1],['x',60,1],['x',66,-1],['z',62,1],['z',-55,-1],['z',-68,1],['x',-90,1]].forEach(([axis,c,dir],i)=>{
   const m=ALL[[3,6,8,28,29,26,0,23][i]].fresh();m.position[axis]=(-80+i*35)*dir;m.position[axis==='x'?'z':'x']=c;m.rotation.y=axis==='x'?(dir>0?0:Math.PI):-dir*Math.PI/2;scene.add(m);
