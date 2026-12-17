@@ -41,7 +41,7 @@ function detach(m,axis,dir,n){
 function loseWheels(m,n){
  for(let i=0;i<n&&m.userData.wheels.length;i++){const w=m.userData.wheels.splice(Math.floor(Math.random()*m.userData.wheels.length),1)[0];scene.attach(w);fling(w,V(S.vx+rnd(16),4+Math.random()*9,S.vz+rnd(16)),m.userData.r)}
 }
-const solid=(x,z)=>PILLARS.some(([px,pz])=>Math.abs(x-px)<1.4&&Math.abs(z-pz)<1.4);
+let solid=(x,z)=>PILLARS.some(([px,pz])=>Math.abs(x-px)<1.4&&Math.abs(z-pz)<1.4);
 
 // v = closing speed in m/s, (dx,dz) = world direction towards whatever we hit
 function impact(v,dx,dz){
@@ -69,7 +69,7 @@ function impact(v,dx,dz){
 }
 
 function driveaway(){
- let speed=12;if(solid(S.x,S.z)||ground(S.x,S.z)>.5){[S.x,S.z]=S.wreck.from;speed=0}
+ let speed=12;if(solid(S.x,S.z)){[S.x,S.z]=S.wreck.from;speed=0}
  S.wreck=null;S.y=ground(S.x,S.z);S.vy=0;S.pitch=0;S.camH=S.h;S.cool=2;
  S.vx=Math.cos(S.h)*speed;S.vz=-Math.sin(S.h)*speed;S.msg='DRIVEAWAY!';S.msgT=2;
 }
@@ -85,7 +85,7 @@ function wreckStep(dt){
   if(Math.abs(S.vy)<3)for(const k of['x','z'])a[k]+=(Math.round(a[k]/Math.PI)*Math.PI-a[k])*Math.min(1,t*3);
   if(Math.hypot(S.vx,S.vz)>4)burst(ride.position,2,sparkM,.07,8,.4,22);
  }
- S.x=Math.max(-190,Math.min(190,ride.position.x));S.z=Math.max(-190,Math.min(190,ride.position.z));S.y=ride.position.y;
+ S.x=Math.max(-3950,Math.min(3950,ride.position.x));S.z=Math.max(-2450,Math.min(2450,ride.position.z));S.y=ride.position.y;
  effects(t);
  const c=S.h+.9+W.t*.45;cam.position.set(S.x-Math.cos(c)*9,S.y+3,S.z+Math.sin(c)*9);cam.lookAt(ride.position);cam.fov=48;
  S.shake=Math.max(0,S.shake-dt);cam.position.y+=rnd(S.shake);cam.updateProjectionMatrix();follow();R.render(scene,cam);
@@ -102,7 +102,7 @@ function effects(dt){
   if(!t.hit){
    p.addScaledVector(t.v,dt);if(p[t.axis]*t.dir>140)p[t.axis]=-140*t.dir;
    const dx=p.x-S.x, dz=p.z-S.z, d=Math.hypot(dx,dz);
-   if(!S.wreck&&S.y<2&&d<2+u.len*.3){
+   if(!S.wreck&&Math.abs(S.y-p.y)<2.5&&d<2+u.len*.3){
     const rel=Math.hypot(S.vx-t.v.x,S.vz-t.v.z);
     if(rel>9){impact(rel*.65,dx,dz);launch(t,S.vx,S.vz);S.vx*=.55;S.vz*=.55;S.boost+=.25}
     else{S.x-=dx/d*.4;S.z-=dz/d*.4;S.vx*=.9;S.vz*=.9}
@@ -139,11 +139,11 @@ function view(dt,vf,boosting){
  S.camH+=Math.atan2(Math.sin(S.h-S.camH),Math.cos(S.h-S.camH))*Math.min(1,dt*4.5);
  const L=ride.userData.len, far=camMode===1, back=keys.KeyB, h=back?S.h+Math.PI:S.camH, d=(far?12:6)+L*.5+Math.abs(vf)*.03, at=V(S.x,S.y+1.1,S.z);
  ride.updateMatrixWorld(true);
- if(back||camMode<2)cam.position.set(S.x-Math.cos(h)*d,S.y*.8+(far?4.5:2.7),S.z+Math.sin(h)*d);
+ if(back||camMode<2)cam.position.set(S.x-Math.cos(h)*d,S.y+(far?4.5:2.7),S.z+Math.sin(h)*d);
  else if(camMode<4){const bonnet=camMode===2;cam.position.copy(ride.localToWorld(bonnet?V(-.2,S.roof+.3,0):V(L/2+.3,.75,0)));at.copy(ride.localToWorld(V(L+20,bonnet?.6:.75,0)))}
  else if(camMode===4)cam.position.set(S.x+Math.sin(S.h)*11,S.y+2.2,S.z+Math.cos(S.h)*11);
  else cam.position.set(S.x-Math.cos(S.h)*8,S.y+30,S.z+Math.sin(S.h)*8);
- S.shake=Math.max(0,S.shake-dt);cam.position.y+=rnd(S.shake);cam.lookAt(at);
+ S.shake=Math.max(0,S.shake-dt);cam.position.y=Math.max(cam.position.y+rnd(S.shake),ground(cam.position.x,cam.position.z)+.8);cam.lookAt(at);
  cam.fov=42+Math.abs(vf)*.25+(boosting?8:0);cam.updateProjectionMatrix();follow();
 }
 
