@@ -41,7 +41,7 @@ function detach(m,axis,dir,n){
 function loseWheels(m,n){
  for(let i=0;i<n&&m.userData.wheels.length;i++){const w=m.userData.wheels.splice(Math.floor(Math.random()*m.userData.wheels.length),1)[0];scene.attach(w);fling(w,V(S.vx+rnd(16),4+Math.random()*9,S.vz+rnd(16)),m.userData.r)}
 }
-let solid=(x,z)=>PILLARS.some(([px,pz])=>Math.abs(x-px)<1.4&&Math.abs(z-pz)<1.4);
+let solid=(x,z)=>PILLARS.some(([px,pz])=>Math.abs(x-px)<1.4&&Math.abs(z-pz)<1.4)||(blocks.get(hk(x,z))||[]).some(([bx,bz,hw,hd])=>Math.abs(x-bx)<hw&&Math.abs(z-bz)<hd);
 
 // v = closing speed in m/s, (dx,dz) = world direction towards whatever we hit
 function impact(v,dx,dz){
