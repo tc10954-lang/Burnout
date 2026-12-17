@@ -667,15 +667,17 @@
     if (status) status.textContent = location === 'arena' ? 'TRAINING ARENA SELECTED' : 'ITALIAN COAST SELECTED';
   }
 
-  function startSelectedLocation() {
+    function startSelectedLocation() {
     if (lineup) {
       $('title').textContent = 'Pick one vehicle first';
       return;
     }
     if (location === 'arena') {
       activateArena();
-      scene.fog = new T.Fog(lin('#8796a2'), 100, 1700);
-      cam.far = 1900; cam.updateProjectionMatrix();
+      // Increased fog distance and camera far plane to see the entire arena
+      scene.fog = new T.Fog(lin('#8796a2'), 200, 4000);
+      cam.far = 5000; 
+      cam.updateProjectionMatrix();
       document.body.classList.add('arena');
       $('tip').textContent = 'WASD drive, Space drift, Shift boost, R reset, C camera, F repair, Esc garage';
     } else {
