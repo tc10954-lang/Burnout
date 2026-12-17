@@ -116,8 +116,10 @@ function drawWorldMap(){
  ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
 }
 function setupWorldMapUI(){
- if(worldMapUIReady)return;worldMapUIReady=true;
- const overlay=document.createElement('div');overlay.id='worldMapOverlay';
+ if(worldMapUIReady)return;
+ worldMapUIReady=true;
+ const overlay=document.createElement('div');
+ overlay.id='worldMapOverlay';
  overlay.style.cssText='position:fixed;inset:0;z-index:99999;display:none;background:#101b18;color:white;font-family:Arial,sans-serif;';
  overlay.innerHTML=`
   <canvas id="worldMapCanvas" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
@@ -127,17 +129,30 @@ function setupWorldMapUI(){
   </div>
   <div style="position:absolute;bottom:22px;left:28px;font-size:13px;color:#d5dfd7;text-shadow:0 2px 5px black">M / ESC — CLOSE MAP</div>`;
  document.body.appendChild(overlay);
- const toggle=()=>{worldMapOpen=!worldMapOpen;overlay.style.display=worldMapOpen?'block':'none';if(worldMapOpen)drawWorldMap();};
- const button=document.createElement('button');button.textContent='M  WORLD MAP';
- button.style.cssText='position:fixed;right:20px;bottom:20px;z-index:1000;padding:11px 17px;background:#263c32;color:white;border:1px solid #8da995;border-radius:5px;font-weight:bold;cursor:pointer;letter-spacing:1px;';
- button.onclick=toggle;document.body.appendChild(button);
+
+ const toggle=()=>{
+  worldMapOpen=!worldMapOpen;
+  overlay.style.display=worldMapOpen?'block':'none';
+  if(worldMapOpen)drawWorldMap();
+ };
+
  window.addEventListener('keydown',e=>{
   if(e.code==='KeyM'&&!e.repeat&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){
-   e.preventDefault();e.stopPropagation();toggle();
+   e.preventDefault();
+   e.stopPropagation();
+   toggle();
   }
-  if(e.code==='Escape'&&worldMapOpen){e.preventDefault();e.stopPropagation();worldMapOpen=false;overlay.style.display='none';}
+  if(e.code==='Escape'&&worldMapOpen){
+   e.preventDefault();
+   e.stopPropagation();
+   worldMapOpen=false;
+   overlay.style.display='none';
+  }
  });
- window.addEventListener('resize',()=>{if(worldMapOpen)drawWorldMap();});
+
+ window.addEventListener('resize',()=>{
+  if(worldMapOpen)drawWorldMap();
+ });
 }
 
 buildPad=()=>{
