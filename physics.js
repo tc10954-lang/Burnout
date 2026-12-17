@@ -71,10 +71,10 @@ function step(dt){
  const nx=S.x+S.vx*dt, nz=S.z+S.vz*dt;
  const way=Math.sign(vf)||1, ax=nx+fx*way*L*.45, az=nz+fz*way*L*.45;
  if(ground(nx,nz)>S.y+.9||solid(ax,az)){const v=Math.hypot(S.vx,S.vz);impact(v,fx*way,fz*way);if(!S.wreck){S.vx*=-.35;S.vz*=-.35}else{S.vx*=-.25;S.vz*=-.25}S.shake=.4}else{S.x=nx;S.z=nz}
- if(Math.abs(S.x)>190){S.x=Math.sign(S.x)*190;S.vx*=-.4}
- if(Math.abs(S.z)>190){S.z=Math.sign(S.z)*190;S.vz*=-.4}
+ if(Math.abs(S.x)>3950){S.x=Math.sign(S.x)*3950;S.vx*=-.4}
+ if(Math.abs(S.z)>2450){S.z=Math.sign(S.z)*2450;S.vz*=-.4}
  const gr=ground(S.x,S.z);S.vy-=22*dt;
- if(S.y+S.vy*dt<=gr){if(S.vy<-8)S.shake=.35;if(S.vy<-15)impact(-S.vy*.8,fx,fz);S.vy=Math.max(0,(gr-S.y)/dt);S.y=gr}else S.y+=S.vy*dt;
+ if(S.y+S.vy*dt<=gr||(S.vy<1&&S.y-gr<.6)){if(S.vy<-8)S.shake=.35;if(S.vy<-15)impact(-S.vy*.8,fx,fz);S.vy=Math.max(0,(gr-S.y)/dt);S.y=gr}else S.y+=S.vy*dt;
 
  const gf=ground(S.x+fx*L*.35,S.z+fz*L*.35), gb=ground(S.x-fx*L*.35,S.z-fz*L*.35);
  const tilt=air?Math.atan2(S.vy,Math.abs(vf)+8)*.6:Math.abs(gf-gb)<1.5?Math.atan2(gf-gb,L*.7):S.pitch;
@@ -94,7 +94,7 @@ function step(dt){
    }
   }else{
    p.v.y-=22*dt;q.addScaledVector(p.v,dt);p.m.rotation.x+=p.s.x*dt;p.m.rotation.y+=p.s.y*dt;p.m.rotation.z+=p.s.z*dt;
-   if(q.y<p.hh){q.y=p.hh;p.v.y*=-.35;p.v.x*=.8;p.v.z*=.8;p.s.multiplyScalar(.75)}
+   const fl=ground(q.x,q.z)+p.hh;if(q.y<fl){q.y=fl;p.v.y*=-.35;p.v.x*=.8;p.v.z*=.8;p.s.multiplyScalar(.75)}
   }
  }
  effects(dt);
