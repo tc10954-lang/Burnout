@@ -81,9 +81,8 @@ step=dt=>{
  engine.osc.forEach((o,i)=>set(o.frequency,i?hz*.5:hz));set(engine.f.frequency,300+hz*5+(gas?600:0));
  const alive=!(S.wreck&&S.wreck.dead);
  set(engine.g,alive?(gas?.2:.11):0);
- set(skid,alive&&!S.wreck&&keys.Space&&speed>9&&S.y<.2?.22:0);
+ set(skid,alive&&!S.wreck&&keys.Space&&speed>9&&S.y<ground(S.x,S.z)+.2?.22:0);
  set(rush,alive&&(keys.ShiftLeft||keys.ShiftRight)&&S.boost>0?.6:Math.min(.18,speed/350));
 };
 addEventListener('keydown',e=>{if(e.code==='KeyM')toggleMute()});
 $('hud').insertAdjacentHTML('beforeend','<button id="mute" style="position:fixed;right:12px;top:132px;pointer-events:auto;background:var(--panel);text-shadow:none" onclick="toggleMute();this.blur()">Sound: on</button>');
-
