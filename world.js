@@ -119,7 +119,7 @@ buildPad=()=>{
  dome.material.depthWrite=false;dome.renderOrder=-1;
 };
 ground=(x,z)=>{let h=terrain(x,z);for(const[rx,rz,a,L,w2,ht,base]of ramps){const dx=x-rx,dz=z-rz;if(dx*dx+dz*dz>400)continue;const u=dx*Math.cos(a)-dz*Math.sin(a),w=dx*Math.sin(a)+dz*Math.cos(a);if(u>=0&&u<=L&&Math.abs(w)<=w2/2)h=Math.max(h,base+ht*u/L)}return h};
-solid=(x,z)=>(blocks.get(hk(x,z))||[]).some(([bx,bz,hw,hd])=>Math.abs(x-bx)<hw&&Math.abs(z-bz)<hd);
+// solid collision checks are combined in crash.js
 
 // ---------- where you are, and traffic that follows the roads ----------
 function nearest(x,z,list=roads){let best,d=1e12;for(const r of list)for(let i=0;i<r.p.length;i++){const q=r.p[i],e=(q.x-x)**2+(q.z-z)**2;if(e<d){d=e;best={r,i}}}return best}
