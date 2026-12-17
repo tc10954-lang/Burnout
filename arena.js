@@ -622,6 +622,7 @@ makeJumpZone();
 makeMotorcyclePark();
 makeCrashTestArea();
 makeStadiumDetails();
+}
 
 // New world additions.
 makeConnectingRoads();
@@ -629,6 +630,7 @@ makePaddock();
 makeGrandstands();
 makeArenaScenery();
 makeArenaVehicles();
+}
 
     // Extra barriers, cones and loose objects spread across the practice pad.
     const lowWall = new T.BoxGeometry(6, 1.4, 1.3);
