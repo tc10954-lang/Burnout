@@ -18,10 +18,7 @@ button[aria-current=true]{background:var(--hot);color:var(--panel)}
 h1{position:fixed;left:204px;top:4px;margin:0;font:italic 800 clamp(34px,6vw,76px) 'Barlow Condensed',sans-serif;color:#fff;text-shadow:0 3px 14px #0008;pointer-events:none}
 footer{position:fixed;right:12px;bottom:12px;background:var(--panel);padding:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 220px)}
 .sw{width:26px;height:26px;border-radius:50%;border:2px solid #fff}
-@media(max-width:640px){
-nav{top:auto;right:0;width:auto;height:30vh}
-h1{left:12px}
-footer{bottom:calc(30vh + 24px);max-width:90%}}
+@media(max-width:640px){nav{top:auto;right:0;width:auto;height:30vh}h1{left:12px}footer{bottom:calc(30vh + 24px);max-width:90%}}
 .go{background:var(--hot);color:var(--panel)}
 #hud{display:none;color:#fff;text-shadow:0 2px 8px #000a}
 .drive #hud{display:block}.drive nav,.drive h1,.drive footer{display:none}
@@ -41,6 +38,14 @@ footer{bottom:calc(30vh + 24px);max-width:90%}}
 #hurt{position:fixed;left:16px;bottom:46px;width:38vw;max-width:260px;height:8px;background:#0008}#dmg{height:100%;width:0;background:#ff2a2a}
 .drive #stats{display:none}
 @media(max-width:640px){#stats{top:62px;width:140px;font-size:14px}}
+#locations{position:fixed;left:200px;top:104px;z-index:8;display:flex;align-items:center;gap:5px;flex-wrap:wrap;max-width:48vw;padding:7px 9px;background:var(--panel);color:var(--ink);box-shadow:0 2px 10px #0002}
+#locations .loc-label{font-size:13px;font-weight:800;letter-spacing:1px;color:var(--hot);padding:0 4px}
+#locations button{padding:5px 9px;border:1px solid #897b81;border-radius:2px;font-size:16px}
+#locations button[aria-pressed=true]{background:var(--hot);color:#fff;border-color:var(--hot)}
+#location-status{width:100%;padding-left:4px;font-size:11px;letter-spacing:1px;opacity:.75}
+.drive #locations{display:none}
+.arena #map,.arena #place{display:none!important}
+@media(max-width:640px){#locations{left:8px;top:76px;max-width:calc(100vw - 16px)}}
 </style>
 </head>
 <body>
@@ -51,16 +56,18 @@ footer{bottom:calc(30vh + 24px);max-width:90%}}
 <div id="hud"><div id="tip">WASD drive, Space drift, Shift boost, R road, C camera, B back, F repair, T time, V voices</div><button id="cam" onclick="nextCam();this.blur()">Camera: Chase</button><button id="fix" onclick="repair();this.blur()">Repair</button><div id="wreck"></div><div id="hurt"><div id="dmg"></div></div><button id="exit">Back to garage</button><div id="boost"><div id="fill"></div></div><div id="speed"></div>
 <div id="pads"><button data-k="KeyA">Left</button><button data-k="KeyD">Right</button><button data-k="Space">Drift</button><button data-k="ShiftLeft">Boost</button><button data-k="KeyS">Brake</button><button data-k="KeyW">Go</button></div></div>
 <div id="problem" style="position:fixed;left:0;right:0;top:40%;z-index:9;text-align:center;pointer-events:none;color:#fff;background:#b00020;font-size:22px"></div>
-<div style="position:fixed;left:50%;bottom:2px;font-size:12px;color:#fff;pointer-events:none">v0.6</div>
+<div style="position:fixed;left:50%;bottom:2px;font-size:12px;color:#fff;pointer-events:none">v0.7</div>
 <script>function problem(t){document.getElementById('problem').innerHTML+=t+'<br>'}
 addEventListener('error',e=>{if(e.message)problem('Error: '+e.message+' ('+(e.filename||'').split('/').pop()+' line '+e.lineno+')')})</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="vehicles.js?v=9" onerror="problem('Missing file: vehicles.js')"></script>
-<script src="physics.js?v=9" onerror="problem('Missing file: physics.js')"></script>
-<script src="crash.js?v=9" onerror="problem('Missing file: crash.js')"></script>
-<script src="rider-sound.js?v=9" onerror="problem('Missing file: rider-sound.js')"></script>
-<script src="world.js?v=9" onerror="problem('Missing file: world.js')"></script>
-<script src="life.js?v=9" onerror="problem('Missing file: life.js')"></script>
-<script src="main.js?v=9" onerror="problem('Missing file: main.js')"></script>
+<script src="vehicles.js?v=10" onerror="problem('Missing file: vehicles.js')"></script>
+<script src="physics.js?v=10" onerror="problem('Missing file: physics.js')"></script>
+<script src="crash.js?v=10" onerror="problem('Missing file: crash.js')"></script>
+<script src="rider-sound.js?v=10" onerror="problem('Missing file: rider-sound.js')"></script>
+<script>const ARENA_CORE={step,reset,startDrive,stopDrive};</script>
+<script src="world.js?v=10" onerror="problem('Missing file: world.js')"></script>
+<script src="life.js?v=10" onerror="problem('Missing file: life.js')"></script>
+<script src="main.js?v=10" onerror="problem('Missing file: main.js')"></script>
+<script src="arena.js?v=1" onerror="problem('Missing file: arena.js')"></script>
 </body>
 </html>
