@@ -307,7 +307,7 @@
     sign.position.set(330, 13, 15); sign.rotation.y = Math.PI / 2; pad.add(sign);
   }
 
-  function makeStadiumDetails() {
+    function makeStadiumDetails() {
     // Trackside barriers and tyre stacks.
     for (let i = 0; i < 22; i++) {
       const x = -150 + i * 14;
@@ -320,6 +320,7 @@
       const t = add(pad, tyre, matArena.tyre, x, 1.05, z);
       t.rotation.x = Math.PI / 2;
     }
+  } // <--- ADDED MISSING CLOSING BRACE HERE
 
   // ------------------------------------------------------------
   // EXPANDED ARENA: CONNECTING ROADS, PARKED CARS AND SCENERY
@@ -373,28 +374,10 @@
   function makeParkedCar(x, z, angle = 0, colour = 0xd83c32) {
     const car = new T.Group();
 
-    const paint = new T.MeshStandardMaterial({
-      color: colour,
-      roughness: .38,
-      metalness: .35
-    });
-
-    const glass = new T.MeshStandardMaterial({
-      color: 0x263c4b,
-      roughness: .2,
-      metalness: .25
-    });
-
-    const rubber = new T.MeshStandardMaterial({
-      color: 0x111216,
-      roughness: .95
-    });
-
-    const metal = new T.MeshStandardMaterial({
-      color: 0x9da8ad,
-      metalness: .8,
-      roughness: .25
-    });
+    const paint = new T.MeshStandardMaterial({ color: colour, roughness: .38, metalness: .35 });
+    const glass = new T.MeshStandardMaterial({ color: 0x263c4b, roughness: .2, metalness: .25 });
+    const rubber = new T.MeshStandardMaterial({ color: 0x111216, roughness: .95 });
+    const metal = new T.MeshStandardMaterial({ color: 0x9da8ad, metalness: .8, roughness: .25 });
 
     function part(geometry, material, px, py, pz) {
       const mesh = new T.Mesh(geometry, material);
@@ -425,44 +408,29 @@
     // Wheels.
     for (const wx of [-2.2, 2.2]) {
       for (const wz of [-2.65, 2.65]) {
-        const wheel = part(
-          new T.CylinderGeometry(.82, .82, .48, 16),
-          rubber, wx, .85, wz
-        );
+        const wheel = part(new T.CylinderGeometry(.82, .82, .48, 16), rubber, wx, .85, wz);
         wheel.rotation.z = Math.PI / 2;
-
-        const hub = part(
-          new T.CylinderGeometry(.35, .35, .5, 12),
-          metal, wx, .85, wz
-        );
+        const hub = part(new T.CylinderGeometry(.35, .35, .5, 12), metal, wx, .85, wz);
         hub.rotation.z = Math.PI / 2;
       }
     }
 
     // Headlights and rear lights.
     for (const side of [-1, 1]) {
-      part(new T.BoxGeometry(.75, .25, .12),
-        new T.MeshBasicMaterial({ color: 0xfff0c9 }),
-        side * 1.45, 1.35, -4.12);
-
-      part(new T.BoxGeometry(.75, .3, .12),
-        new T.MeshBasicMaterial({ color: 0xe52c20 }),
-        side * 1.45, 1.35, 4.12);
+      part(new T.BoxGeometry(.75, .25, .12), new T.MeshBasicMaterial({ color: 0xfff0c9 }), side * 1.45, 1.35, -4.12);
+      part(new T.BoxGeometry(.75, .3, .12), new T.MeshBasicMaterial({ color: 0xe52c20 }), side * 1.45, 1.35, 4.12);
     }
 
     car.position.set(x, 0, z);
     car.rotation.y = angle;
     pad.add(car);
-
     return car;
   }
 
   function makePaddock() {
-    // Large paddock building.
     addBox(-300, 8, 225, 105, 16, 28, matArena.concreteLight);
     addBox(-300, 16.5, 225, 110, 1, 33, matArena.black);
 
-    // Garage doors.
     for (let i = 0; i < 5; i++) {
       const x = -342 + i * 21;
       addBox(x, 6, 210.8, 16, 11, .5, matArena.asphalt2);
@@ -473,29 +441,20 @@
     garageSign.position.set(-300, 19, 209);
     pad.add(garageSign);
 
-    // Parking bays.
     for (let i = 0; i < 7; i++) {
       const x = -365 + i * 20;
       addGroundMark(x, 270, 16, 29, matArena.white, 0, .24);
     }
 
-    // Parked vehicles in the paddock.
-    const colours = [
-      0xd9362b, 0x2878bc, 0xe6b52e,
-      0xeeeeee, 0x25282d, 0x39895d, 0x8a54b5
-    ];
-
+    const colours = [0xd9362b, 0x2878bc, 0xe6b52e, 0xeeeeee, 0x25282d, 0x39895d, 0x8a54b5];
     for (let i = 0; i < colours.length; i++) {
       makeParkedCar(-365 + i * 20, 270, Math.PI, colours[i]);
     }
 
-    // Workshop equipment.
     for (let i = 0; i < 4; i++) {
-      addBox(-360 + i * 18, 1.2, 190, 4, 2.4, 3,
-        i % 2 ? matArena.red : matArena.blue);
+      addBox(-360 + i * 18, 1.2, 190, 4, 2.4, 3, i % 2 ? matArena.red : matArena.blue);
     }
 
-    // Fuel/service station.
     addBox(-390, 5, -115, 35, 10, 23, matArena.concreteLight);
     addBox(-390, 10.5, -115, 38, 1, 26, matArena.red);
 
@@ -503,7 +462,6 @@
     serviceSign.position.set(-390, 13, -127);
     pad.add(serviceSign);
 
-    // Fuel pumps.
     for (let i = 0; i < 3; i++) {
       const x = -402 + i * 12;
       addBox(x, 2.5, -96, 2.5, 5, 2.5, matArena.white);
@@ -512,18 +470,11 @@
   }
 
   function makeGrandstands() {
-    // Spectator stands overlooking the circuit.
     for (let row = 0; row < 6; row++) {
       const width = 95 - row * 5;
-      addBox(
-        -15, 2 + row * 1.5,
-        175 + row * 3,
-        width, 2.8, 5,
-        row % 2 ? matArena.blue : matArena.red
-      );
+      addBox(-15, 2 + row * 1.5, 175 + row * 3, width, 2.8, 5, row % 2 ? matArena.blue : matArena.red);
     }
 
-    // Support structure.
     for (let x = -55; x <= 25; x += 20) {
       addBox(x, 5, 193, 2, 10, 2, matArena.black);
     }
@@ -534,7 +485,6 @@
   }
 
   function makeArenaScenery() {
-    // Trees around the outer edges, away from the driving routes.
     const treePositions = [
       [-410, 40], [-410, 85], [-410, 130],
       [-390, 300], [-340, 315], [-285, 315],
@@ -545,44 +495,50 @@
 
     for (const [x, z] of treePositions) {
       addBox(x, 3, z, 1.2, 6, 1.2, matArena.dirtDark);
-
-      const foliage = new T.Mesh(
-        new T.ConeGeometry(5, 12, 8),
-        matArena.green
-      );
+      const foliage = new T.Mesh(new T.ConeGeometry(5, 12, 8), matArena.green);
       foliage.position.set(x, 10, z);
       foliage.castShadow = true;
       pad.add(foliage);
     }
 
-    // Roadside advertising boards.
     for (let i = 0; i < 5; i++) {
       const x = -120 + i * 55;
       addBox(x, 4, -220, 18, 6, .8, matArena.black);
-
-      const sign = arenaSign(
-        ['BURNOUT', 'MOTORSPORT', 'RACING', 'BIG AIR', 'SPEED'][i],
-        '#d94b1c',
-        17
-      );
+      const sign = arenaSign(['BURNOUT', 'MOTORSPORT', 'RACING', 'BIG AIR', 'SPEED'][i], '#d94b1c', 17);
       sign.position.set(x, 4, -219.4);
       pad.add(sign);
     }
 
-    // Additional light poles around the paddock.
     for (const x of [-390, -320, -250, -180]) {
       addBox(x, 12, 305, .8, 24, .8, matArena.black);
       addBox(x, 24, 305, 7, .5, 1, matArena.yellow);
     }
-  }
+
+    // Floodlight masts, simple gantry, and spectator-side signage.
+    // (MOVED INSIDE WHERE IT LOGICALLY BELONGS)
+    for (const x of [-390, -130, 130, 390]) {
+      addBox(x, 17, 320, 1.3, 34, 1.3, matArena.black);
+      addBox(x, 33, 320, 12, .9, 1.2, matArena.yellow);
+      for (let i = -2; i <= 2; i++) {
+        add(pad, new T.BoxGeometry(.75, .55, .45), new T.MeshBasicMaterial({ color: 0xfff0c2 }), x + i * 1.8, 32.5, 319.3);
+      }
+    }
+    addBox(0, 10, 340, 340, 1.1, 2, matArena.black);
+    const banner = arenaSign('BURNOUT  /  TRAINING FACILITY', '#d94b1c', 300);
+    banner.position.set(0, 18, 338); pad.add(banner);
+
+    // Coloured route arrows around the open practice pad.
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4, x = Math.cos(a) * 265, z = Math.sin(a) * 195;
+      const arrow = add(pad, new T.ConeGeometry(2, 5, 4), matArena.yellow, x, 1.2, z);
+      arrow.rotation.x = Math.PI / 2; arrow.rotation.z = -a;
+    }
+  } // <--- CLOSING BRACE FOR makeArenaScenery
 
   function makeArenaVehicles() {
-    // Extra cars around the crash laboratory.
     makeParkedCar(385, 65, Math.PI / 2, 0xd9362b);
     makeParkedCar(385, 85, Math.PI / 2, 0x2878bc);
     makeParkedCar(385, 105, Math.PI / 2, 0xe6b52e);
-
-    // Vehicles parked near the main circuit.
     makeParkedCar(-245, -145, .6, 0xeeeeee);
     makeParkedCar(-270, -165, .6, 0x25282d);
   }
