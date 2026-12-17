@@ -86,6 +86,60 @@ function dress(){
  inst(new T.IcosahedronGeometry(1,0),mat('#ffffff',0,.6),lemons,false);
 }
 let smokePuffs=[],mapBg;
+
+// Full-screen world map (M to open/close, Esc to close).
+let worldMapOpen=false,worldMapUIReady=false;
+function drawWorldMap(){
+ if(!worldMapOpen||!mapBg)return;
+ const canvas=$('worldMapCanvas'),rect=canvas.getBoundingClientRect();
+ const dpr=Math.min(window.devicePixelRatio||1,2),w=rect.width,h=rect.height;
+ if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ }
+ const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.clearRect(0,0,w,h);ctx.fillStyle='#17251e';ctx.fillRect(0,0,w,h);
+ const scale=Math.min((w-70)/MW,(h-110)/MD),mw=MW*scale,mh=MD*scale;
+ const ox=(w-mw)/2,oy=(h-mh)/2+15,px=x=>ox+(x+MW/2)*scale,pz=z=>oy+(z+MD/2)*scale;
+ ctx.drawImage(mapBg,ox,oy,mw,mh);
+ const colours=['#ffb36b','#75c9ff','#d5b3ff','#ff704d','#a5e68a','#f5df91','#e99bcd'];
+ PLACES.forEach(([name,pos,r],i)=>{
+  ctx.beginPath();ctx.arc(px(pos[0]),pz(pos[1]),r*scale,0,Math.PI*2);
+  ctx.fillStyle=colours[i]+'18';ctx.fill();ctx.strokeStyle=colours[i];ctx.lineWidth=2;
+  ctx.setLineDash([8,5]);ctx.stroke();ctx.setLineDash([]);
+ });
+ PLACES.forEach(([name,pos],i)=>{
+  const x=px(pos[0]),y=pz(pos[1]);ctx.font='bold 15px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.lineWidth=4;ctx.strokeStyle='#17251e';ctx.strokeText(name,x,y);ctx.fillStyle=colours[i];ctx.fillText(name,x,y);
+ });
+ const x=px(S.x),y=pz(S.z);ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);
+ ctx.fillStyle='#ffeb3b';ctx.shadowColor='#ffeb3b';ctx.shadowBlur=16;ctx.fill();ctx.shadowBlur=0;
+ ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+}
+function setupWorldMapUI(){
+ if(worldMapUIReady)return;worldMapUIReady=true;
+ const overlay=document.createElement('div');overlay.id='worldMapOverlay';
+ overlay.style.cssText='position:fixed;inset:0;z-index:99999;display:none;background:#101b18;color:white;font-family:Arial,sans-serif;';
+ overlay.innerHTML=`
+  <canvas id="worldMapCanvas" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
+  <div style="position:absolute;top:22px;left:28px;pointer-events:none;text-shadow:0 2px 5px black">
+   <div style="font-size:30px;font-weight:bold;letter-spacing:3px">THE ITALIAN COAST</div>
+   <div style="font-size:13px;color:#b9c9bd;margin-top:5px">WORLD MAP · 8 KM × 5 KM</div>
+  </div>
+  <div style="position:absolute;bottom:22px;left:28px;font-size:13px;color:#d5dfd7;text-shadow:0 2px 5px black">M / ESC — CLOSE MAP</div>`;
+ document.body.appendChild(overlay);
+ const toggle=()=>{worldMapOpen=!worldMapOpen;overlay.style.display=worldMapOpen?'block':'none';if(worldMapOpen)drawWorldMap();};
+ const button=document.createElement('button');button.textContent='M  WORLD MAP';
+ button.style.cssText='position:fixed;right:20px;bottom:20px;z-index:1000;padding:11px 17px;background:#263c32;color:white;border:1px solid #8da995;border-radius:5px;font-weight:bold;cursor:pointer;letter-spacing:1px;';
+ button.onclick=toggle;document.body.appendChild(button);
+ window.addEventListener('keydown',e=>{
+  if(e.code==='KeyM'&&!e.repeat&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){
+   e.preventDefault();e.stopPropagation();toggle();
+  }
+  if(e.code==='Escape'&&worldMapOpen){e.preventDefault();e.stopPropagation();worldMapOpen=false;overlay.style.display='none';}
+ });
+ window.addEventListener('resize',()=>{if(worldMapOpen)drawWorldMap();});
+}
+
 buildPad=()=>{
  pad=new T.Group();scene.add(pad);PILLARS.length=0;layRoads();level();shapeLand();
  const geo=new T.PlaneGeometry(MW,MD,NX-1,NZ-1);geo.rotateX(-Math.PI/2);const p=geo.attributes.position,col=new Float32Array(p.count*3);
@@ -119,7 +173,7 @@ buildPad=()=>{
  dome.material.depthWrite=false;dome.renderOrder=-1;
 };
 ground=(x,z)=>{let h=terrain(x,z);for(const[rx,rz,a,L,w2,ht,base]of ramps){const dx=x-rx,dz=z-rz;if(dx*dx+dz*dz>400)continue;const u=dx*Math.cos(a)-dz*Math.sin(a),w=dx*Math.sin(a)+dz*Math.cos(a);if(u>=0&&u<=L&&Math.abs(w)<=w2/2)h=Math.max(h,base+ht*u/L)}return h};
-// solid collision checks are combined in crash.js
+solid=(x,z)=>(blocks.get(hk(x,z))||[]).some(([bx,bz,hw,hd])=>Math.abs(x-bx)<hw&&Math.abs(z-bz)<hd);
 
 // ---------- where you are, and traffic that follows the roads ----------
 function nearest(x,z,list=roads){let best,d=1e12;for(const r of list)for(let i=0;i<r.p.length;i++){const q=r.p[i],e=(q.x-x)**2+(q.z-z)**2;if(e<d){d=e;best={r,i}}}return best}
@@ -145,6 +199,7 @@ reset=to=>{
  S.x=a.x;S.z=a.z;S.y=terrain(a.x,a.z);S.h=S.camH=h;ride.position.set(S.x,S.y,S.z);addTraffic();fog(250,2600,5000);
  if(!$('map')){$('hud').insertAdjacentHTML('beforeend','<canvas id="map" width="192" height="120" style="position:fixed;left:16px;top:66px;pointer-events:auto;cursor:pointer;border:2px solid #fff9"></canvas><div id="place" style="position:fixed;left:16px;top:192px;font-style:italic;font-size:26px"></div>');
   $('map').onclick=e=>{const b=e.target.getBoundingClientRect();reset([((e.clientX-b.left)/b.width-.5)*MW,((e.clientY-b.top)/b.height-.5)*MD])}}
+ setupWorldMapUI();
 };
 const stop2=stopDrive;stopDrive=()=>{stop2();fog(55,150,400)};
 const step2=step;let clockT=0;
@@ -153,7 +208,7 @@ step=dt=>{
   if(far>750||(t.hit&&far>300)){if(t.hit){scene.remove(t.m);t.m=ALL[t.idx].fresh();scene.add(t.m)}send(t)}else if(!t.hit)drive(t,dt)}
  for(const p of props)p.m.visible=far2(p.m.position.x,p.m.position.z,[S.x,S.z])<700;
  clockT+=dt;smokePuffs.forEach((s,i)=>{const k=(clockT*.04+i/10)%1;s.position.set(VOL[0]+k*k*260,terrain(...VOL)+k*330,VOL[1]);s.scale.setScalar(.6+k*3);s.material.opacity=.4*(1-k)});
- step2(dt);if(!driving)return;
+ step2(dt);if(worldMapOpen)drawWorldMap();if(!driving)return;
  if(!S.wreck&&S.y<-2){reset();S.msg='SPLASH!';S.msgT=2}
  const m=$('map').getContext('2d');m.drawImage(mapBg,0,0);m.fillStyle='#ffef3a';m.beginPath();m.arc((S.x/MW+.5)*192,(S.z/MD+.5)*120,4,0,7);m.fill();
  const here=PLACES.find(([,c,r])=>far2(S.x,S.z,c)<r);$('place').textContent=here?here[0]:'';
