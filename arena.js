@@ -307,7 +307,7 @@
     sign.position.set(330, 13, 15); sign.rotation.y = Math.PI / 2; pad.add(sign);
   }
 
-    function makeStadiumDetails() {
+  function makeStadiumDetails() {
     // Trackside barriers and tyre stacks.
     for (let i = 0; i < 22; i++) {
       const x = -150 + i * 14;
@@ -327,62 +327,205 @@
   // ------------------------------------------------------------
 
   function makeConnectingRoads() {
-    // Connect the high-speed strip to the main circuit.
     addRibbon([
       [300, -275], [325, -245], [325, -195],
       [295, -145], [255, -105], [220, -95]
     ], 22, matArena.asphalt, .17);
 
-    // Connect the circuit to the crash laboratory.
     addRibbon([
       [220, 5], [250, 5], [280, 10],
       [310, 15], [345, 15]
     ], 19, matArena.asphalt2, .17);
 
-    // Road connecting the main circuit to the motorcycle park.
     addRibbon([
       [165, 100], [185, 125], [205, 150],
       [235, 165], [275, 170]
     ], 17, matArena.asphalt, .17);
 
-    // A service road around the lower paddock.
     addRibbon([
       [-390, 175], [-340, 175], [-290, 175],
       [-240, 175], [-190, 175], [-145, 190]
     ], 15, matArena.asphalt2, .17);
 
-    // Access road between the paddock and the main circuit.
     addRibbon([
       [-145, 190], [-125, 160], [-105, 130],
       [-85, 105], [-85, 75]
     ], 14, matArena.asphalt, .17);
 
-    // Road markings.
     for (let x = -380; x < -160; x += 18) {
       addGroundMark(x, 175, 7, .3, matArena.white, 0, .25);
     }
 
     for (let z = -240; z < -115; z += 18) {
-      addGroundMark(325, z, 5, .3, matArena.white, Math.PI / 2
+      addGroundMark(325, z, 5, .3, matArena.white, Math.PI / 2, .25);
+    }
+
+    addGroundMark(255, -105, 13, 1, matArena.yellow, .7, .25);
+    addGroundMark(205, 150, 13, 1, matArena.yellow, .7, .25);
+  } // <-- Closes makeConnectingRoads
+
+  function makeParkedCar(x, z, angle = 0, colour = 0xd83c32) {
+    const car = new T.Group();
+
+    const paint = new T.MeshStandardMaterial({ color: colour, roughness: .38, metalness: .35 });
+    const glass = new T.MeshStandardMaterial({ color: 0x263c4b, roughness: .2, metalness: .25 });
+    const rubber = new T.MeshStandardMaterial({ color: 0x111216, roughness: .95 });
+    const metal = new T.MeshStandardMaterial({ color: 0x9da8ad, metalness: .8, roughness: .25 });
+
+    function part(geometry, material, px, py, pz) {
+      const mesh = new T.Mesh(geometry, material);
+      mesh.position.set(px, py, pz);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      car.add(mesh);
+      return mesh;
+    }
+
+    part(new T.BoxGeometry(4.6, 1.05, 8.2), paint, 0, 1.05, 0);
+    part(new T.BoxGeometry(4.35, .65, 2.1), paint, 0, 1.45, -2.7);
+    part(new T.BoxGeometry(4.2, .45, 1.4), paint, 0, 1.25, 3.4);
+    part(new T.BoxGeometry(3.65, 1.25, 3.6), paint, 0, 2.05, -.35);
+
+    part(new T.BoxGeometry(3.45, .9, .12), glass, 0, 2.05, -2.16);
+    part(new T.BoxGeometry(3.45, .9, .12), glass, 0, 2.05, 1.46);
+
+    for (const side of [-1, 1]) {
+      part(new T.BoxGeometry(.1, .85, 2.7), glass, side * 1.84, 2.05, -.35);
+    }
+
+    for (const wx of [-2.2, 2.2]) {
+      for (const wz of [-2.65, 2.65]) {
+        const wheel = part(new T.CylinderGeometry(.82, .82, .48, 16), rubber, wx, .85, wz);
+        wheel.rotation.z = Math.PI / 2;
+        const hub = part(new T.CylinderGeometry(.35, .35, .5, 12), metal, wx, .85, wz);
+        hub.rotation.z = Math.PI / 2;
+      }
+    }
+
+    for (const side of [-1, 1]) {
+      part(new T.BoxGeometry(.75, .25, .12), new T.MeshBasicMaterial({ color: 0xfff0c9 }), side * 1.45, 1.35, -4.12);
+      part(new T.BoxGeometry(.75, .3, .12), new T.MeshBasicMaterial({ color: 0xe52c20 }), side * 1.45, 1.35, 4.12);
+    }
+
+    car.position.set(x, 0, z);
+    car.rotation.y = angle;
+    pad.add(car);
+    return car;
+  } // <-- Closes makeParkedCar
+
+  function makePaddock() {
+    addBox(-300, 8, 225, 105, 16, 28, matArena.concreteLight);
+    addBox(-300, 16.5, 225, 110, 1, 33, matArena.black);
+
+    for (let i = 0; i < 5; i++) {
+      const x = -342 + i * 21;
+      addBox(x, 6, 210.8, 16, 11, .5, matArena.asphalt2);
+      addBox(x, 12, 210.4, 16, .4, .5, matArena.yellow);
+    }
+
+    const garageSign = arenaSign('BURNOUT MOTORSPORTS', '#d94b1c', 48);
+    garageSign.position.set(-300, 19, 209);
+    pad.add(garageSign);
+
+    for (let i = 0; i < 7; i++) {
+      const x = -365 + i * 20;
+      addGroundMark(x, 270, 16, 29, matArena.white, 0, .24);
+    }
+
+    const colours = [0xd9362b, 0x2878bc, 0xe6b52e, 0xeeeeee, 0x25282d, 0x39895d, 0x8a54b5];
+    for (let i = 0; i < colours.length; i++) {
+      makeParkedCar(-365 + i * 20, 270, Math.PI, colours[i]);
+    }
+
+    for (let i = 0; i < 4; i++) {
+      addBox(-360 + i * 18, 1.2, 190, 4, 2.4, 3, i % 2 ? matArena.red : matArena.blue);
+    }
+
+    addBox(-390, 5, -115, 35, 10, 23, matArena.concreteLight);
+    addBox(-390, 10.5, -115, 38, 1, 26, matArena.red);
+
+    const serviceSign = arenaSign('SERVICE / REPAIR', '#2878bc', 30);
+    serviceSign.position.set(-390, 13, -127);
+    pad.add(serviceSign);
+
+    for (let i = 0; i < 3; i++) {
+      const x = -402 + i * 12;
+      addBox(x, 2.5, -96, 2.5, 5, 2.5, matArena.white);
+      addBox(x, 5.2, -96, 2.7, .5, 2.7, matArena.red);
+    }
+  } // <-- Closes makePaddock
+
+  function makeGrandstands() {
+    for (let row = 0; row < 6; row++) {
+      const width = 95 - row * 5;
+      addBox(-15, 2 + row * 1.5, 175 + row * 3, width, 2.8, 5, row % 2 ? matArena.blue : matArena.red);
+    }
+
+    for (let x = -55; x <= 25; x += 20) {
+      addBox(x, 5, 193, 2, 10, 2, matArena.black);
+    }
+
+    const standSign = arenaSign('SPECTATOR GRANDSTAND', '#2878bc', 55);
+    standSign.position.set(-15, 15, 190);
+    pad.add(standSign);
+  } // <-- Closes makeGrandstands
+
+  function makeArenaScenery() {
+    const treePositions = [
+      [-410, 40], [-410, 85], [-410, 130],
+      [-390, 300], [-340, 315], [-285, 315],
+      [-230, 315], [-175, 315], [-120, 315],
+      [410, 120], [410, 170], [410, 220],
+      [400, -90], [400, -145], [400, -200]
+    ];
+
+    for (const [x, z] of treePositions) {
+      addBox(x, 3, z, 1.2, 6, 1.2, matArena.dirtDark);
+      const foliage = new T.Mesh(new T.ConeGeometry(5, 12, 8), matArena.green);
+      foliage.position.set(x, 10, z);
+      foliage.castShadow = true;
+      pad.add(foliage);
+    }
+
+    for (let i = 0; i < 5; i++) {
+      const x = -120 + i * 55;
+      addBox(x, 4, -220, 18, 6, .8, matArena.black);
+      const sign = arenaSign(['BURNOUT', 'MOTORSPORT', 'RACING', 'BIG AIR', 'SPEED'][i], '#d94b1c', 17);
+      sign.position.set(x, 4, -219.4);
+      pad.add(sign);
+    }
+
+    for (const x of [-390, -320, -250, -180]) {
+      addBox(x, 12, 305, .8, 24, .8, matArena.black);
+      addBox(x, 24, 305, 7, .5, 1, matArena.yellow);
+    }
+
     // Floodlight masts, simple gantry, and spectator-side signage.
     for (const x of [-390, -130, 130, 390]) {
       addBox(x, 17, 320, 1.3, 34, 1.3, matArena.black);
       addBox(x, 33, 320, 12, .9, 1.2, matArena.yellow);
       for (let i = -2; i <= 2; i++) {
-        const light = add(pad, new T.BoxGeometry(.75, .55, .45), new T.MeshBasicMaterial({ color: 0xfff0c2 }), x + i * 1.8, 32.5, 319.3);
+        add(pad, new T.BoxGeometry(.75, .55, .45), new T.MeshBasicMaterial({ color: 0xfff0c2 }), x + i * 1.8, 32.5, 319.3);
       }
     }
     addBox(0, 10, 340, 340, 1.1, 2, matArena.black);
     const banner = arenaSign('BURNOUT  /  TRAINING FACILITY', '#d94b1c', 300);
     banner.position.set(0, 18, 338); pad.add(banner);
 
-    // Coloured route arrows around the open practice pad.
     for (let i = 0; i < 8; i++) {
       const a = i * Math.PI / 4, x = Math.cos(a) * 265, z = Math.sin(a) * 195;
       const arrow = add(pad, new T.ConeGeometry(2, 5, 4), matArena.yellow, x, 1.2, z);
       arrow.rotation.x = Math.PI / 2; arrow.rotation.z = -a;
     }
-  }
+  } // <-- Closes makeArenaScenery
+
+  function makeArenaVehicles() {
+    makeParkedCar(385, 65, Math.PI / 2, 0xd9362b);
+    makeParkedCar(385, 85, Math.PI / 2, 0x2878bc);
+    makeParkedCar(385, 105, Math.PI / 2, 0xe6b52e);
+    makeParkedCar(-245, -145, .6, 0xeeeeee);
+    makeParkedCar(-270, -165, .6, 0x25282d);
+  } // <-- Closes makeArenaVehicles
 
   function buildArena() {
     if (arenaGeoBuilt) return;
@@ -392,22 +535,21 @@
     scene.add(sun.target);
     arenaPad = pad;
     arenaDecks = []; bankSegments = []; arenaSolids = [];
-   makeFloor();
-makeMainCircuit();
-makeHighSpeedStrip();
-makeJumpZone();
-makeMotorcyclePark();
-makeCrashTestArea();
-makeStadiumDetails();
-}
+    
+    makeFloor();
+    makeMainCircuit();
+    makeHighSpeedStrip();
+    makeJumpZone();
+    makeMotorcyclePark();
+    makeCrashTestArea();
+    makeStadiumDetails();
 
-// New world additions.
-makeConnectingRoads();
-makePaddock();
-makeGrandstands();
-makeArenaScenery();
-makeArenaVehicles();
-}
+    // New world additions.
+    makeConnectingRoads();
+    makePaddock();
+    makeGrandstands();
+    makeArenaScenery();
+    makeArenaVehicles();
 
     // Extra barriers, cones and loose objects spread across the practice pad.
     const lowWall = new T.BoxGeometry(6, 1.4, 1.3);
@@ -473,7 +615,6 @@ makeArenaVehicles();
 
   function saveCoast() {
     if (!coastPad) {
-      // buildPad is the complete world.js + life.js builder captured above.
       props = []; ramps = [];
       buildPad = coastBuildPad;
       coastBuildPad();
@@ -543,8 +684,6 @@ makeArenaVehicles();
       $('tip').textContent = 'WASD drive, Space drift, Shift boost, R road, C camera, B back, F repair, T time, V voices';
     }
     ARENA_CORE.startDrive();
-    // The original rider-sound start routine calls reset() dynamically; the
-    // dispatcher below sends that call to the correct world's reset function.
   }
 
   function stopSelectedDrive() {
@@ -559,9 +698,6 @@ makeArenaVehicles();
     }
   }
 
-  // Dispatch only the active world's reset and frame update. The Italian Coast
-  // keeps the complete wrapper chain from world.js and life.js; the arena uses
-  // the physics + rider-sound layer captured before those wrappers were added.
   reset = (...args) => arenaMode ? arenaReset(...args) : coastReset(...args);
   step = dt => arenaMode ? ARENA_CORE.step(dt) : coastStep(dt);
   stopDrive = stopSelectedDrive;
