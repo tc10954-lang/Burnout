@@ -29,6 +29,10 @@ function layRoads(){
  road(spiral,false,13);
  road([[-1200,-900],[-600,-1450],[-1250,-1650],[-550,-1870],[-1250,-2050],[-600,-2280],[-1600,-2350],[-1900,-1600]],false,13);
 }
+function level(){
+ const m=new Map();for(const{p}of roads)for(const q of p)put(m,hk(q.x,q.z),q);
+ for(let n=0;n<5;n++){const next=[];for(const{p}of roads)for(const q of p){let s=0,c=0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const o of m.get(hk(q.x+i*50,q.z+j*50))||[])if((o.x-q.x)**2+(o.z-q.z)**2<3600){s+=o.y;c++}next.push([q,s/c])}for(const[q,y]of next)q.y=y}
+}
 function shapeLand(){
  const d=new Float32Array(NX*NZ).fill(999),th=new Float32Array(NX*NZ);
  for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++)HS[j*NX+i]=raw(i*CELL-MW/2,j*CELL-MD/2);
@@ -36,7 +40,7 @@ function shapeLand(){
   for(let j=b-3;j<=b+3;j++)for(let i=a-3;i<=a+3;i++){if(i<0||j<0||i>=NX||j>=NZ)continue;const k=j*NX+i,dd=Math.hypot(i*CELL-MW/2-q.x,j*CELL-MD/2-q.z)-wide/2;if(dd<d[k]){d[k]=dd;th[k]=q.y}}}
  for(let k=0;k<HS.length;k++){const w=Math.max(0,Math.min(1,(65-d[k])/35));HS[k]+=(th[k]-HS[k])*w}
 }
-const landColour=(x,z,h)=>h<0?'#1d6f8f':h<3?'#e8cf9a':far2(x,z,VOL)<620?'#4a3038':h>150?'#8d8079':h>55?'#4f6b3a':pick(['#7a9a45','#8aa84e','#a39a52']);
+const landColour=(x,z,h)=>h<0?'#1d6f8f':far2(x,z,CITY)<560&&h>=3?'#9d928f':h<3?'#e8cf9a':far2(x,z,VOL)<620?'#4a3038':h>150?'#8d8079':h>55?'#4f6b3a':pick(['#7a9a45','#8aa84e','#a39a52']);
 
 function tex(w,h,draw,rx,ry){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t}
 const windows=(wall,glassCol)=>x=>{x.fillStyle=wall;x.fillRect(0,0,64,64);x.fillStyle=glassCol;for(let i=0;i<2;i++)for(let j=0;j<2;j++)x.fillRect(8+i*32,8+j*32,14,18)};
@@ -83,17 +87,17 @@ function dress(){
 }
 let smokePuffs=[],mapBg;
 buildPad=()=>{
- pad=new T.Group();scene.add(pad);PILLARS.length=0;layRoads();shapeLand();
+ pad=new T.Group();scene.add(pad);PILLARS.length=0;layRoads();level();shapeLand();
  const geo=new T.PlaneGeometry(MW,MD,NX-1,NZ-1);geo.rotateX(-Math.PI/2);const p=geo.attributes.position,col=new Float32Array(p.count*3);
  for(let i=0;i<p.count;i++){p.setY(i,HS[i]);lin(landColour(p.getX(i),p.getZ(i),HS[i])).toArray(col,i*3)}
  geo.setAttribute('color',new T.BufferAttribute(col,3));geo.computeVertexNormals();
  const land=add(pad,geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.95,flatShading:true}));land.castShadow=false;
  const sea=add(pad,new T.PlaneGeometry(30000,30000),mat('#1d6f8f',.55,.22),0,-.3,0);sea.rotation.x=-Math.PI/2;sea.castShadow=false;
  const tar=new T.MeshStandardMaterial({map:tex(64,128,x=>{x.fillStyle='#45404a';x.fillRect(0,0,64,128);x.fillStyle='#f4f1ea';x.fillRect(2,0,3,128);x.fillRect(59,0,3,128);x.fillStyle='#ffd23f';x.fillRect(30,0,4,70)},1,1),roughness:.8,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
- for(const{p:pts,wide}of roads){const v=[],uv=[],idx=[];
+ for(const[ri,{p:pts,wide}]of roads.entries()){const v=[],uv=[],idx=[];
   pts.forEach((q,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],l=Math.hypot(b.x-a.x,b.z-a.z)||1,nx=-(b.z-a.z)/l*wide/2,nz=(b.x-a.x)/l*wide/2;
-   for(const s of[1,-1]){const x=q.x+nx*s,z=q.z+nz*s;v.push(x,terrain(x,z)+.15,z);uv.push(s>0?0:1,i/2)}
-   if(i){const k=i*2;idx.push(k-2,k,k-1,k-1,k,k+1)}});
+   for(const s of[1,.5,0,-.5,-1]){const x=q.x+nx*s,z=q.z+nz*s;v.push(x,terrain(x,z)+.12+ri*.015,z);uv.push((1-s)/2,i/2)}
+   if(i)for(let c=0,k=i*5;c<4;c++)idx.push(k-5+c,k+c,k-4+c,k-4+c,k+c,k+c+1)});
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();add(pad,g,tar).castShadow=false}
  build();dress();
  // ramps along the coast road and motorway, crates by the roadside
@@ -147,6 +151,7 @@ const step2=step;let clockT=0;
 step=dt=>{
  for(const t of traffic){const far=Math.hypot(t.m.position.x-S.x,t.m.position.z-S.z);
   if(far>750||(t.hit&&far>300)){if(t.hit){scene.remove(t.m);t.m=ALL[t.idx].fresh();scene.add(t.m)}send(t)}else if(!t.hit)drive(t,dt)}
+ for(const p of props)p.m.visible=far2(p.m.position.x,p.m.position.z,[S.x,S.z])<700;
  clockT+=dt;smokePuffs.forEach((s,i)=>{const k=(clockT*.04+i/10)%1;s.position.set(VOL[0]+k*k*260,terrain(...VOL)+k*330,VOL[1]);s.scale.setScalar(.6+k*3);s.material.opacity=.4*(1-k)});
  step2(dt);if(!driving)return;
  if(!S.wreck&&S.y<-2){reset();S.msg='SPLASH!';S.msgT=2}
